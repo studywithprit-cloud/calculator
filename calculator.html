@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Advanced Calculator</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', sans-serif;
+      background: linear-gradient(to right, #141e30, #243b55);
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .calculator {
+      background-color: #fff;
+      border-radius: 16px;
+      padding: 30px;
+      width: 350px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+    }
+
+    #display {
+      width: 100%;
+      height: 60px;
+      font-size: 24px;
+      padding: 10px;
+      border: none;
+      border-radius: 10px;
+      background: #f0f0f0;
+      text-align: right;
+      margin-bottom: 20px;
+      box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
+      user-select: none;
+    }
+
+    .buttons {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+    }
+
+    button {
+      height: 55px;
+      font-size: 18px;
+      border: none;
+      border-radius: 12px;
+      background-color: #007bff;
+      color: white;
+      cursor: pointer;
+      transition: background-color 0.2s ease;
+      user-select: none;
+    }
+
+    button:hover {
+      background-color: #0056b3;
+    }
+
+    .clear-btn {
+      background-color: #dc3545;
+    }
+
+    .clear-btn:hover {
+      background-color: #a71d2a;
+    }
+
+    .equal-btn {
+      background-color: #28a745;
+      grid-column: span 5;
+    }
+
+    .equal-btn:hover {
+      background-color: #1e7e34;
+    }
+
+    .function-btn {
+      background-color: #6c757d;
+    }
+
+    .function-btn:hover {
+      background-color: #495057;
+    }
+  </style>
+</head>
+<body>
+  <div class="calculator">
+    <input type="text" id="display" aria-label="Calculator display" readonly />
+    <div class="buttons">
+      <button class="clear-btn" onclick="clearDisplay()">C</button>
+      <button class="function-btn" onclick="backspace()">⌫</button>
+      <button class="function-btn" onclick="appendToDisplay('(')">(</button>
+      <button class="function-btn" onclick="appendToDisplay(')')">)</button>
+      <button class="function-btn" onclick="appendToDisplay('%')">%</button>
+
+      <button onclick="appendToDisplay('7')">7</button>
+      <button onclick="appendToDisplay('8')">8</button>
+      <button onclick="appendToDisplay('9')">9</button>
+      <button onclick="appendToDisplay('/')">÷</button>
+      <button class="function-btn" onclick="memoryPlus()">M+</button>
+
+      <button onclick="appendToDisplay('4')">4</button>
+      <button onclick="appendToDisplay('5')">5</button>
+      <button onclick="appendToDisplay('6')">6</button>
+      <button onclick="appendToDisplay('*')">×</button>
+      <button class="function-btn" onclick="memoryMinus()">M-</button>
+
+      <button onclick="appendToDisplay('1')">1</button>
+      <button onclick="appendToDisplay('2')">2</button>
+      <button onclick="appendToDisplay('3')">3</button>
+      <button onclick="appendToDisplay('-')">−</button>
+      <button class="function-btn" onclick="memoryRecall()">MR</button>
+
+      <button onclick="appendToDisplay('0')">0</button>
+      <button onclick="appendToDisplay('.')">.</button>
+      <button onclick="appendToDisplay('+')">+</button>
+      <button class="function-btn" onclick="memoryClear()">MC</button>
+      <button class="equal-btn" onclick="calculateResult()">=</button>
+    </div>
+  </div>
+
+  <script>
+    let memory = 0;
+
+    function appendToDisplay(value) {
+      const display = document.getElementById('display');
+      if (display.value === 'Error') display.value = '';
+      display.value += value;
+    }
+
+    function clearDisplay() {
+      document.getElementById('display').value = '';
+    }
+
+    function backspace() {
+      const display = document.getElementById('display');
+      display.value = display.value.slice(0, -1);
+    }
+
+    function evaluate(expression) {
+      const tokens = expression.match(/(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?|[()+*/%\-]/gi) || [];
+      if (tokens.join('') !== expression) throw new Error('Invalid input');
+      let index = 0;
+
+      function readValue() {
+        let value;
+        const token = tokens[index++];
+        if (token === '+' || token === '-') {
+          return (token === '-' ? -1 : 1) * readValue();
+        }
+        if (token === '(') {
+          value = readSum();
+          if (tokens[index++] !== ')') throw new Error('Missing closing parenthesis');
+        } else {
+          value = Number(token);
+          if (!Number.isFinite(value)) throw new Error('Expected a number');
+        }
+        if (tokens[index] === '%') {
+          index++;
+          value /= 100;
+        }
+        return value;
+      }
+
+      function readProduct() {
+        let value = readValue();
+        while (tokens[index] === '*' || tokens[index] === '/') {
+          const operator = tokens[index++];
+          const right = readValue();
+          value = operator === '*' ? value * right : value / right;
+        }
+        return value;
+      }
+
+      function readSum() {
+        let value = readProduct();
+        while (tokens[index] === '+' || tokens[index] === '-') {
+          const operator = tokens[index++];
+          const right = readProduct();
+          value = operator === '+' ? value + right : value - right;
+        }
+        return value;
+      }
+
+      const result = readSum();
+      if (index !== tokens.length || !Number.isFinite(result)) throw new Error('Invalid calculation');
+      return result;
+    }
+
+    function calculateResult() {
+      const display = document.getElementById('display');
+      if (!display.value) return;
+      try {
+        display.value = evaluate(display.value);
+      } catch {
+        display.value = 'Error';
+      }
+    }
+
+    // Memory functions
+    function memoryPlus() {
+      const val = Number(document.getElementById('display').value);
+      if (Number.isFinite(val)) {
+        memory += val;
+      }
+      clearDisplay();
+    }
+
+    function memoryMinus() {
+      const val = Number(document.getElementById('display').value);
+      if (Number.isFinite(val)) {
+        memory -= val;
+      }
+      clearDisplay();
+    }
+
+    function memoryRecall() {
+      document.getElementById('display').value += memory.toString();
+    }
+
+    function memoryClear() {
+      memory = 0;
+      clearDisplay();
+    }
+
+    // Keyboard support
+    document.addEventListener('keydown', function(event) {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      const validKeys = "0123456789+-*/().%";
+      if (event.key.length === 1 && validKeys.includes(event.key)) {
+        appendToDisplay(event.key);
+        event.preventDefault();
+      } else if (event.key === 'Enter' && event.target.tagName !== 'BUTTON') {
+        calculateResult();
+        event.preventDefault();
+      } else if (event.key === 'Backspace') {
+        backspace();
+        event.preventDefault();
+      } else if (event.key === 'Delete') {
+        clearDisplay();
+        event.preventDefault();
+      }
+    });
+  </script>
+</body>
+</html>
