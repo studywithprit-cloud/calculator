@@ -23,3 +23,7 @@ Calculate `2 + 3 × 4` and check for `14`. Add that result to memory, clear the 
 ## Scope and limitations
 
 The browser handles arithmetic with JavaScript numbers. Decimal operations can show rounding effects.
+
+## Usage notes
+
+Type 0.1 + 0.2 and press Enter for 0.3. Results use 14 significant digits. M+ and M- evaluate expressions before updating memory. MC preserves the current expression. Press Escape to clear.

@@ -123,18 +123,27 @@
 
   <script>
     let memory = 0;
+    let finished = false;
+
+    function rounded(value) {
+      if (!Number.isFinite(value)) throw new Error("Overflow");
+      return Number(value.toPrecision(14));
+    }
 
     function appendToDisplay(value) {
       const display = document.getElementById('display');
-      if (display.value === 'Error') display.value = '';
+      if (display.value === 'Error' || (finished && /[0-9.(]/.test(value))) display.value = '';
+      finished = false;
       display.value += value;
     }
 
     function clearDisplay() {
+      finished = false;
       document.getElementById('display').value = '';
     }
 
     function backspace() {
+      finished = false;
       const display = document.getElementById('display');
       display.value = display.value.slice(0, -1);
     }
@@ -193,36 +202,36 @@
       const display = document.getElementById('display');
       if (!display.value) return;
       try {
-        display.value = evaluate(display.value);
+        display.value = rounded(evaluate(display.value));
+        finished = true;
       } catch {
         display.value = 'Error';
       }
     }
 
     // Memory functions
-    function memoryPlus() {
-      const val = Number(document.getElementById('display').value);
-      if (Number.isFinite(val)) {
-        memory += val;
+    function changeMemory(sign) {
+      const display = document.getElementById('display');
+      if (!display.value) return;
+      try {
+        memory = rounded(memory + sign * evaluate(display.value));
+        clearDisplay();
+      } catch {
+        display.value = 'Error';
       }
-      clearDisplay();
     }
 
-    function memoryMinus() {
-      const val = Number(document.getElementById('display').value);
-      if (Number.isFinite(val)) {
-        memory -= val;
-      }
-      clearDisplay();
-    }
+    function memoryPlus() { changeMemory(1); }
+    function memoryMinus() { changeMemory(-1); }
 
     function memoryRecall() {
-      document.getElementById('display').value += memory.toString();
+      const display = document.getElementById('display');
+      if (finished || !/[+*/(-]$/.test(display.value)) clearDisplay();
+      appendToDisplay(String(memory));
     }
 
     function memoryClear() {
       memory = 0;
-      clearDisplay();
     }
 
     // Keyboard support
@@ -238,7 +247,7 @@
       } else if (event.key === 'Backspace') {
         backspace();
         event.preventDefault();
-      } else if (event.key === 'Delete') {
+      } else if (event.key === 'Delete' || event.key === 'Escape') {
         clearDisplay();
         event.preventDefault();
       }
