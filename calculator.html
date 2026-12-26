@@ -83,6 +83,15 @@
     .function-btn:hover {
       background-color: #495057;
     }
+    body { height: auto; min-height: 100vh; }
+    .calculator { box-sizing: border-box; width: min(410px, 96vw); padding: clamp(12px, 5vw, 30px); }
+    #display { box-sizing: border-box; }
+    .buttons { gap: 6px; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .buttons button { padding: 0; font-size: clamp(14px, 4vw, 18px); }
+    details { margin-top: 16px; color: #243b55; }
+    summary { cursor: pointer; }
+    #recent { max-height: 144px; overflow: auto; padding-left: 24px; overflow-wrap: anywhere; }
+    #erase { height: 36px; font-size: 15px; background: #243b55; }
   </style>
 </head>
 <body>
@@ -119,9 +128,21 @@
       <button class="function-btn" onclick="memoryClear()">MC</button>
       <button class="equal-btn" onclick="calculateResult()">=</button>
     </div>
+    <details>
+      <summary>Recent calculations</summary>
+      <ol id="recent" aria-live="polite"></ol>
+      <button id="erase" disabled>Clear history</button>
+    </details>
   </div>
 
   <script>
+    const recent = document.getElementById('recent');
+    const erase = document.getElementById('erase');
+    erase.onclick = () => {
+      recent.replaceChildren();
+      erase.disabled = true;
+      document.getElementById('display').focus();
+    };
     let memory = 0;
     let finished = false;
 
@@ -202,7 +223,13 @@
       const display = document.getElementById('display');
       if (!display.value) return;
       try {
-        display.value = rounded(evaluate(display.value));
+        const expression = display.value;
+        display.value = rounded(evaluate(expression));
+        const item = document.createElement('li');
+        item.textContent = expression + ' = ' + display.value;
+        recent.prepend(item);
+        if (recent.children.length > 10) recent.lastElementChild.remove();
+        erase.disabled = false;
         finished = true;
       } catch {
         display.value = 'Error';

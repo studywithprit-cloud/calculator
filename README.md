@@ -27,3 +27,7 @@ The browser handles arithmetic with JavaScript numbers. Decimal operations can s
 ## Usage notes
 
 Type 0.1 + 0.2 and press Enter for 0.3. Results use 14 significant digits. M+ and M- evaluate expressions before updating memory. MC preserves the current expression. Press Escape to clear.
+
+## Try the new behavior
+
+Open Recent calculations to see the last ten successful calculations. Clear history removes the list without changing memory. Reloading also discards the list.
